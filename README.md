@@ -84,7 +84,7 @@ No Windows:
 mvnw.cmd spring-boot:run
 ```
 
-4. A API fica na porta definida por `server.port` em `application.properties` (neste projeto: `http://localhost`).
+4. A API fica na porta definida por `server.port` em `application.properties` (por padrão: `http://localhost`, porta 80, que é o destino do proxy do front-end). Para usar outra porta, defina a variável de ambiente `SERVER_PORT` e atualize o destino em `proxy.conf.json` no front-end.
 5. Teste os endpoints no Postman. Passo a passo em [docs/API.md](docs/API.md).
 
 ## Documentacao interativa da API (Swagger)

@@ -10,6 +10,8 @@ public interface AlunoRepository extends JpaRepository<Aluno, Long> {
 
     Optional<Aluno> findByMatricula(String matricula);
 
+    Optional<Aluno> findByCpf(String cpf);
+
     Optional<Aluno> findByMatriculaAndAtivoTrue(String matricula);
 
     Optional<Aluno> findByIdAndAtivoTrue(Long id);
@@ -20,3 +22,4 @@ public interface AlunoRepository extends JpaRepository<Aluno, Long> {
 
     List<Aluno> findByNomeContainingIgnoreCase(String nome);
 }
+

@@ -113,6 +113,38 @@ public class ChamadaService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public LeituraResponse identificarCartao(String uid) {
+        if (uid == null || uid.isBlank()) {
+            throw new RegraNegocioException("Informe o UID do cartão.");
+        }
+
+        CartaoRfid cartao = cartaoService.obterPorUid(uid.trim());
+        if (!cartao.isAtivo()) {
+            throw new RegraNegocioException("Cartão RFID inativo.");
+        }
+
+        if (cartao.getTipo() == TipoCartao.RESPONSAVEL) {
+            List<Aluno> filhos = obterFilhos(cartao).stream()
+                    .filter(Aluno::isAtivo)
+                    .toList();
+            if (filhos.isEmpty()) {
+                throw new RegraNegocioException("Responsável não possui alunos ativos vinculados.");
+            }
+            return LeituraResponse.aguardarConfirmacao(filhos);
+        }
+
+        Aluno aluno = cartao.getAluno();
+        if (aluno == null) {
+            throw new RegraNegocioException("Cartão de aluno sem vínculo.");
+        }
+        if (!aluno.isAtivo()) {
+            throw new RegraNegocioException("Aluno inativo.");
+        }
+
+        return LeituraResponse.identificada(aluno);
+    }
+
     @Transactional
     public ChamadaResponse liberarManual(LiberacaoManualRequest request) {
         Aluno aluno;

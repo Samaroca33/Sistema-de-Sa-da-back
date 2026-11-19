@@ -2,7 +2,9 @@ package br.com.projetosigse.controller;
 
 import br.com.projetosigse.dto.CartaoDtos.CartaoRequest;
 import br.com.projetosigse.dto.CartaoDtos.CartaoResponse;
+import br.com.projetosigse.dto.ChamadaDtos.LeituraResponse;
 import br.com.projetosigse.service.CartaoService;
+import br.com.projetosigse.service.ChamadaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
@@ -18,9 +20,29 @@ import java.util.List;
 public class CartaoController {
 
     private final CartaoService cartaoService;
+    private final ChamadaService chamadaService;
 
-    public CartaoController(CartaoService cartaoService) {
+    public CartaoController(CartaoService cartaoService, ChamadaService chamadaService) {
         this.cartaoService = cartaoService;
+        this.chamadaService = chamadaService;
+    }
+
+    @GetMapping("/identificar")
+    @Operation(
+            summary = "Identificar cartão RFID sem criar chamada",
+            description = "Retorna os dados do aluno ou os alunos vinculados ao responsável, sem alterar a fila nem registrar evento.",
+            responses = {
+                    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Cartão identificado"),
+                    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "UID ausente ou inválido"),
+                    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Cartão não encontrado"),
+                    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Cartão ou aluno inativo, ou vínculo inválido")
+            }
+    )
+    public LeituraResponse identificar(
+            @Parameter(description = "UID do cartão RFID", example = "AABBCCDD")
+            @RequestParam String uid
+    ) {
+        return chamadaService.identificarCartao(uid);
     }
 
     @PostMapping

@@ -10,6 +10,7 @@ import br.com.projetosigse.dto.TurmaDtos.TurmaRequest;
 import br.com.projetosigse.exception.RecursoNaoEncontradoException;
 import br.com.projetosigse.model.TipoCartao;
 import br.com.projetosigse.repository.AlunoResponsavelRepository;
+import br.com.projetosigse.repository.AlunoRepository;
 import br.com.projetosigse.repository.ChamadaPatioRepository;
 import br.com.projetosigse.repository.EventoAcessoRepository;
 import br.com.projetosigse.service.AlunoService;
@@ -38,8 +39,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -65,6 +69,9 @@ class ProjetoSigseApplicationTests {
 
     @Autowired
     private AlunoResponsavelRepository alunoResponsavelRepository;
+
+    @Autowired
+    private AlunoRepository alunoRepository;
 
     @Autowired
     private ChamadaPatioRepository chamadaPatioRepository;
@@ -103,6 +110,101 @@ class ProjetoSigseApplicationTests {
         assertEquals(matricula, atualizado.matricula());
         assertEquals("foto.jpg", atualizado.fotoUrl());
         assertEquals(false, atualizado.ativo());
+    }
+
+    @Test
+    void atualizarAlunoRemoveFotoQuandoFotoUrlEnviadaComoNull() throws Exception {
+        var aluno = alunoService.criar(new AlunoRequest(
+                "Aluno com foto", null, null, null,
+                "R" + UUID.randomUUID().toString().substring(0, 8), "/uploads/fotos/foto.png", true, null
+        ));
+
+        mockMvc.perform(put("/api/alunos/{id}", aluno.id())
+                        .contentType("application/json")
+                        .content("{\"email\":\"novo@example.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fotoUrl").value("/uploads/fotos/foto.png"));
+
+        mockMvc.perform(put("/api/alunos/{id}", aluno.id())
+                        .contentType("application/json")
+                        .content("{\"fotoUrl\":null}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fotoUrl").doesNotExist());
+
+        assertNull(alunoService.buscar(aluno.id()).fotoUrl());
+    }
+
+    @Test
+    void criarAlunoPersisteDadosDoFormularioSemFotoOuCartao() throws Exception {
+        String matricula = "N" + UUID.randomUUID().toString().substring(0, 8);
+        String cpf = UUID.randomUUID().toString().replace("-", "").substring(0, 11);
+        String resposta = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .post("/api/alunos")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "nome": "Aluno completo",
+                                  "email": "responsavel@example.com",
+                                  "cpf": "%s",
+                                  "dataNascimento": "2016-03-12",
+                                  "matricula": "%s",
+                                  "serie": 5,
+                                  "turma": "B",
+                                  "responsavelNome": "Maria Silva",
+                                  "responsavelParentesco": "Mãe",
+                                  "responsavelTelefone": "11999999999",
+                                  "utilizaVan": true,
+                                  "motoristaVanId": "VAN001"
+                                }
+                                """.formatted(cpf, matricula)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.fotoUrl").doesNotExist())
+                .andExpect(jsonPath("$.serie").value(5))
+                .andExpect(jsonPath("$.turma").value("B"))
+                .andExpect(jsonPath("$.responsavelNome").value("Maria Silva"))
+                .andExpect(jsonPath("$.responsavelParentesco").value("Mãe"))
+                .andExpect(jsonPath("$.responsavelTelefone").value("11999999999"))
+                .andExpect(jsonPath("$.utilizaVan").value(true))
+                .andExpect(jsonPath("$.motoristaVanId").value("VAN001"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Long alunoId = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(resposta).get("id").asLong();
+        var aluno = alunoService.buscar(alunoId);
+
+        assertNull(aluno.fotoUrl());
+        assertTrue(cartaoService.listar().stream().noneMatch(cartao -> alunoId.equals(cartao.alunoId())));
+    }
+
+    @Test
+    void alunoAntigoComUtilizaVanNuloPodeSerCarregado() {
+        var alunoCriado = alunoService.criar(new AlunoRequest(
+                "Aluno legado", null, null, null,
+                "L" + UUID.randomUUID().toString().substring(0, 8), null, true, null
+        ));
+        var alunoLegado = alunoRepository.findById(alunoCriado.id()).orElseThrow();
+        alunoLegado.setUtilizaVan(null);
+        alunoRepository.saveAndFlush(alunoLegado);
+
+        var carregado = alunoService.buscar(alunoCriado.id());
+
+        assertFalse(carregado.utilizaVan());
+    }
+
+    @Test
+    void endpointRemoveFotoDoAluno() throws Exception {
+        var aluno = alunoService.criar(new AlunoRequest(
+                "Aluno para remover foto", null, null, null,
+                "X" + UUID.randomUUID().toString().substring(0, 8), "https://exemplo.com/foto.jpg", true, null
+        ));
+
+        mockMvc.perform(delete("/api/alunos/{id}/foto", aluno.id()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fotoUrl").doesNotExist());
+
+        assertNull(alunoService.buscar(aluno.id()).fotoUrl());
     }
 
     @Test
@@ -225,6 +327,60 @@ class ProjetoSigseApplicationTests {
 
         assertEquals(aluno.id(), chamada.alunoId());
         assertTrue(chamadaService.filaAtiva().stream().anyMatch(c -> c.alunoId().equals(aluno.id())));
+    }
+
+    @Test
+    void identificarCartaoDeAlunoNaoCriaChamadaNemEvento() throws Exception {
+        var aluno = alunoService.criar(new AlunoRequest(
+                "Aluno para chamada manual", null, null, null,
+                "M" + UUID.randomUUID().toString().substring(0, 8),
+                "https://exemplo.com/aluno.jpg", true, null
+        ));
+        String uid = UUID.randomUUID().toString().replace("-", "");
+        cartaoService.criar(new CartaoRequest(uid, TipoCartao.ALUNO, true, aluno.id(), null));
+
+        mockMvc.perform(get("/api/cartoes/identificar").param("uid", uid))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.confirmacaoNecessaria").value(false))
+                .andExpect(jsonPath("$.alunos").isEmpty())
+                .andExpect(jsonPath("$.chamada").doesNotExist())
+                .andExpect(jsonPath("$.aluno.alunoId").value(aluno.id()))
+                .andExpect(jsonPath("$.aluno.nome").value("Aluno para chamada manual"))
+                .andExpect(jsonPath("$.aluno.fotoUrl").value("https://exemplo.com/aluno.jpg"));
+
+        assertFalse(chamadaPatioRepository.existsByAlunoId(aluno.id()));
+        assertTrue(eventoAcessoRepository.findByAlunoIdOrderByHorarioDesc(aluno.id()).isEmpty());
+
+        mockMvc.perform(post("/api/chamadas/manual")
+                        .contentType("application/json")
+                        .content("{\"alunoId\":" + aluno.id() + "}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.alunoId").value(aluno.id()))
+                .andExpect(jsonPath("$.origem").value("MANUAL"));
+    }
+
+    @Test
+    void identificarCartaoDeResponsavelRetornaFilhosSemCriarChamada() throws Exception {
+        var aluno = alunoService.criar(new AlunoRequest(
+                "Filho identificado", null, null, null,
+                "R" + UUID.randomUUID().toString().substring(0, 8), null, true, null
+        ));
+        var responsavel = responsavelService.criar(new ResponsavelRequest(
+                "Responsável identificado", null, null, null, null, null
+        ));
+        responsavelService.vincularAluno(new VinculoRequest(aluno.id(), responsavel.id()));
+        String uid = UUID.randomUUID().toString().replace("-", "");
+        cartaoService.criar(new CartaoRequest(uid, TipoCartao.RESPONSAVEL, true, null, responsavel.id()));
+
+        mockMvc.perform(get("/api/cartoes/identificar").param("uid", uid))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.confirmacaoNecessaria").value(true))
+                .andExpect(jsonPath("$.alunos[0].alunoId").value(aluno.id()))
+                .andExpect(jsonPath("$.aluno").doesNotExist())
+                .andExpect(jsonPath("$.chamada").doesNotExist());
+
+        assertFalse(chamadaPatioRepository.existsByAlunoId(aluno.id()));
+        assertTrue(eventoAcessoRepository.findByAlunoIdOrderByHorarioDesc(aluno.id()).isEmpty());
     }
 
     @Test

@@ -98,6 +98,13 @@ public class AlunoService {
     }
 
     @Transactional
+    public AlunoResponse removerFoto(Long id) {
+        Aluno aluno = obter(id);
+        aluno.setFotoUrl(null);
+        return AlunoResponse.from(alunoRepository.save(aluno));
+    }
+
+    @Transactional
     public void desativar(Long id) {
         Aluno aluno = obter(id);
         aluno.setAtivo(false);
@@ -137,42 +144,75 @@ public class AlunoService {
     }
 
     private void aplicar(Aluno aluno, AlunoRequest request) {
-        aluno.setNome(request.nome());
-        aluno.setMatricula(request.matricula());
-        aluno.setEmail(request.email());
-        aluno.setCpf(request.cpf());
-        aluno.setDataNascimento(request.dataNascimento());
-        aluno.setFotoUrl(request.fotoUrl());
-        aluno.setAtivo(request.ativo() == null || request.ativo());
+        aluno.setNome(request.getNome());
+        aluno.setMatricula(request.getMatricula());
+        aluno.setEmail(request.getEmail());
+        aluno.setCpf(request.getCpf());
+        aluno.setDataNascimento(request.getDataNascimento());
+        aluno.setFotoUrl(request.getFotoUrl());
+        aluno.setAtivo(request.getAtivo() == null || request.getAtivo());
+        aluno.setSerie(request.getSerie());
+        aluno.setTurma(request.getTurma());
+        aluno.setResponsavelNome(request.getResponsavelNome());
+        aluno.setResponsavelParentesco(request.getResponsavelParentesco());
+        aluno.setResponsavelTelefone(request.getResponsavelTelefone());
+        aluno.setUtilizaVan(Boolean.TRUE.equals(request.getUtilizaVan()));
+        aluno.setMotoristaVanId(request.getMotoristaVanId());
     }
 
     private void aplicarAtualizacao(Aluno aluno, AlunoRequest request) {
-        if (request.nome() != null) {
-            if (request.nome().isBlank()) {
+        if (request.getNome() != null) {
+            if (request.getNome().isBlank()) {
                 throw new RegraNegocioException("Nome não pode estar vazio.");
             }
-            aluno.setNome(request.nome());
+            aluno.setNome(request.getNome());
         }
-        if (request.matricula() != null) {
-            if (request.matricula().isBlank()) {
+        if (request.getMatricula() != null) {
+            if (request.getMatricula().isBlank()) {
                 throw new RegraNegocioException("Matrícula não pode estar vazia.");
             }
-            aluno.setMatricula(request.matricula());
+            aluno.setMatricula(request.getMatricula());
         }
-        if (request.email() != null) {
-            aluno.setEmail(request.email());
+        if (request.getEmail() != null) {
+            aluno.setEmail(request.getEmail());
         }
-        if (request.cpf() != null) {
-            aluno.setCpf(request.cpf());
+        if (request.getCpf() != null) {
+            aluno.setCpf(request.getCpf());
         }
-        if (request.dataNascimento() != null) {
-            aluno.setDataNascimento(request.dataNascimento());
+        if (request.getDataNascimento() != null) {
+            aluno.setDataNascimento(request.getDataNascimento());
         }
-        if (request.fotoUrl() != null) {
-            aluno.setFotoUrl(request.fotoUrl());
+        if (request.fotoUrlInformada()) {
+            aluno.setFotoUrl(request.getFotoUrl() == null || request.getFotoUrl().isBlank()
+                    ? null
+                    : request.getFotoUrl());
         }
-        if (request.ativo() != null) {
-            aluno.setAtivo(request.ativo());
+        if (request.getAtivo() != null) {
+            aluno.setAtivo(request.getAtivo());
+        }
+        if (request.getSerie() != null) {
+            aluno.setSerie(request.getSerie());
+        }
+        if (request.getTurma() != null) {
+            aluno.setTurma(request.getTurma());
+        }
+        if (request.getResponsavelNome() != null) {
+            aluno.setResponsavelNome(request.getResponsavelNome());
+        }
+        if (request.getResponsavelParentesco() != null) {
+            aluno.setResponsavelParentesco(request.getResponsavelParentesco());
+        }
+        if (request.getResponsavelTelefone() != null) {
+            aluno.setResponsavelTelefone(request.getResponsavelTelefone());
+        }
+        if (request.getUtilizaVan() != null) {
+            aluno.setUtilizaVan(request.getUtilizaVan());
+            if (!request.getUtilizaVan()) {
+                aluno.setMotoristaVanId(null);
+            }
+        }
+        if (request.getMotoristaVanId() != null) {
+            aluno.setMotoristaVanId(request.getMotoristaVanId());
         }
     }
 }

@@ -1,23 +1,185 @@
 package br.com.projetosigse.dto;
 
 import br.com.projetosigse.model.Aluno;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 
 public class AlunoDtos {
 
-    public record AlunoRequest(
-            @NotBlank String nome,
-            String email,
-            String cpf,
-            LocalDate dataNascimento,
-            @NotBlank String matricula,
-            String fotoUrl,
-            Boolean ativo,
-            Long turmaId
-    ) {
+    public static class AlunoRequest {
+        @NotBlank
+        private String nome;
+        private String email;
+        private String cpf;
+        private LocalDate dataNascimento;
+        @NotBlank
+        private String matricula;
+        private String fotoUrl;
+        private Boolean ativo;
+        private Long turmaId;
+        private boolean fotoUrlInformada;
+        private Integer serie;
+        private String turma;
+        private String responsavelNome;
+        private String responsavelParentesco;
+        private String responsavelTelefone;
+        private Boolean utilizaVan;
+        private String motoristaVanId;
+
+        @JsonCreator
+        public AlunoRequest() {
+        }
+
+        public AlunoRequest(
+                String nome,
+                String email,
+                String cpf,
+                LocalDate dataNascimento,
+                String matricula,
+                String fotoUrl,
+                Boolean ativo,
+                Long turmaId
+        ) {
+            this.nome = nome;
+            this.email = email;
+            this.cpf = cpf;
+            this.dataNascimento = dataNascimento;
+            this.matricula = matricula;
+            this.fotoUrl = fotoUrl;
+            this.fotoUrlInformada = fotoUrl != null;
+            this.ativo = ativo;
+            this.turmaId = turmaId;
+        }
+
+        public boolean fotoUrlInformada() {
+            return fotoUrlInformada;
+        }
+
+        public String getNome() {
+            return nome;
+        }
+
+        public void setNome(String nome) {
+            this.nome = nome;
+        }
+
+        public String getEmail() {
+            return email;
+        }
+
+        public void setEmail(String email) {
+            this.email = email;
+        }
+
+        public String getCpf() {
+            return cpf;
+        }
+
+        public void setCpf(String cpf) {
+            this.cpf = cpf;
+        }
+
+        public LocalDate getDataNascimento() {
+            return dataNascimento;
+        }
+
+        public void setDataNascimento(LocalDate dataNascimento) {
+            this.dataNascimento = dataNascimento;
+        }
+
+        public String getMatricula() {
+            return matricula;
+        }
+
+        public void setMatricula(String matricula) {
+            this.matricula = matricula;
+        }
+
+        public String getFotoUrl() {
+            return fotoUrl;
+        }
+
+        @JsonSetter(value = "fotoUrl", nulls = Nulls.SET)
+        public void setFotoUrl(String fotoUrl) {
+            this.fotoUrl = fotoUrl;
+            this.fotoUrlInformada = true;
+        }
+
+        public Boolean getAtivo() {
+            return ativo;
+        }
+
+        public void setAtivo(Boolean ativo) {
+            this.ativo = ativo;
+        }
+
+        public Long getTurmaId() {
+            return turmaId;
+        }
+
+        public void setTurmaId(Long turmaId) {
+            this.turmaId = turmaId;
+        }
+
+        public Integer getSerie() {
+            return serie;
+        }
+
+        public void setSerie(Integer serie) {
+            this.serie = serie;
+        }
+
+        public String getTurma() {
+            return turma;
+        }
+
+        public void setTurma(String turma) {
+            this.turma = turma;
+        }
+
+        public String getResponsavelNome() {
+            return responsavelNome;
+        }
+
+        public void setResponsavelNome(String responsavelNome) {
+            this.responsavelNome = responsavelNome;
+        }
+
+        public String getResponsavelParentesco() {
+            return responsavelParentesco;
+        }
+
+        public void setResponsavelParentesco(String responsavelParentesco) {
+            this.responsavelParentesco = responsavelParentesco;
+        }
+
+        public String getResponsavelTelefone() {
+            return responsavelTelefone;
+        }
+
+        public void setResponsavelTelefone(String responsavelTelefone) {
+            this.responsavelTelefone = responsavelTelefone;
+        }
+
+        public Boolean getUtilizaVan() {
+            return utilizaVan;
+        }
+
+        public void setUtilizaVan(Boolean utilizaVan) {
+            this.utilizaVan = utilizaVan;
+        }
+
+        public String getMotoristaVanId() {
+            return motoristaVanId;
+        }
+
+        public void setMotoristaVanId(String motoristaVanId) {
+            this.motoristaVanId = motoristaVanId;
+        }
     }
 
     public record AlunoResponse(
@@ -28,7 +190,14 @@ public class AlunoDtos {
             LocalDate dataNascimento,
             String matricula,
             String fotoUrl,
-            boolean ativo
+            boolean ativo,
+            Integer serie,
+            String turma,
+            String responsavelNome,
+            String responsavelParentesco,
+            String responsavelTelefone,
+            boolean utilizaVan,
+            String motoristaVanId
     ) {
         public static AlunoResponse from(Aluno aluno) {
             return new AlunoResponse(
@@ -39,7 +208,14 @@ public class AlunoDtos {
                     aluno.getDataNascimento(),
                     aluno.getMatricula(),
                     aluno.getFotoUrl(),
-                    aluno.isAtivo()
+                    aluno.isAtivo(),
+                    aluno.getSerie(),
+                    aluno.getTurma(),
+                    aluno.getResponsavelNome(),
+                    aluno.getResponsavelParentesco(),
+                    aluno.getResponsavelTelefone(),
+                    Boolean.TRUE.equals(aluno.isUtilizaVan()),
+                    aluno.getMotoristaVanId()
             );
         }
     }

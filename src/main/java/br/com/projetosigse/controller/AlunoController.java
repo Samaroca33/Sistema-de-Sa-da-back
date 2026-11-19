@@ -29,7 +29,7 @@ public class AlunoController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
             summary = "Cadastrar aluno",
-            description = "Cria um aluno. Nome e matrícula são obrigatórios; turmaId é opcional.",
+            description = "Cria um aluno com dados pessoais, turma, responsável e transporte opcionais. Foto e UID RFID não são necessários no cadastro.",
             responses = {
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Aluno cadastrado"),
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Dados ausentes ou inválidos"),
@@ -77,7 +77,7 @@ public class AlunoController {
     @PutMapping("/{id}")
     @Operation(
             summary = "Atualizar aluno",
-            description = "Atualiza os campos enviados. Campos omitidos ou nulos permanecem inalterados.",
+            description = "Atualiza os campos enviados. Campos omitidos permanecem inalterados; fotoUrl pode ser null para remover a foto.",
             responses = {
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Aluno atualizado"),
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Dados inválidos"),
@@ -117,6 +117,21 @@ public class AlunoController {
             @RequestPart("foto") MultipartFile foto
     ) {
         return alunoService.receberFoto(id, foto);
+    }
+
+    @DeleteMapping("/{id}/foto")
+    @Operation(
+            summary = "Remover foto do aluno",
+            description = "Remove a foto associada ao aluno sem alterar os demais dados.",
+            responses = {
+                    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Foto removida"),
+                    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Aluno não encontrado")
+            }
+    )
+    public AlunoResponse removerFoto(
+            @Parameter(description = "Identificador do aluno", example = "1") @PathVariable Long id
+    ) {
+        return alunoService.removerFoto(id);
     }
 
     @DeleteMapping("/{id}")

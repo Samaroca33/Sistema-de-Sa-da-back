@@ -31,21 +31,33 @@ public class ChamadaDtos {
         }
     }
 
+    public record AlunoIdentificado(Long alunoId, String nome, String fotoUrl) {
+        public static AlunoIdentificado from(Aluno aluno) {
+            return new AlunoIdentificado(aluno.getId(), aluno.getNome(), aluno.getFotoUrl());
+        }
+    }
+
     public record LeituraResponse(
             boolean confirmacaoNecessaria,
             List<AlunoParaConfirmacao> alunos,
-            ChamadaResponse chamada
+            ChamadaResponse chamada,
+            AlunoIdentificado aluno
     ) {
         public static LeituraResponse aguardarConfirmacao(List<Aluno> filhos) {
             return new LeituraResponse(
                     true,
                     filhos.stream().map(AlunoParaConfirmacao::from).toList(),
+                    null,
                     null
             );
         }
 
         public static LeituraResponse processada(ChamadaResponse chamada) {
-            return new LeituraResponse(false, List.of(), chamada);
+            return new LeituraResponse(false, List.of(), chamada, null);
+        }
+
+        public static LeituraResponse identificada(Aluno aluno) {
+            return new LeituraResponse(false, List.of(), null, AlunoIdentificado.from(aluno));
         }
     }
 

@@ -1,12 +1,12 @@
 # API SIGSE — como acessar e testar no Postman
 
-Base URL: `http://localhost` (a porta configurada atualmente é 80; confira `server.port` em `application.properties`).
+Base URL: `http://localhost` (porta 80, compatível com o proxy padrão do frontend em `proxy.conf.json`). Se mudar a porta via `SERVER_PORT`, atualize também o destino do proxy.
 
 A aplicação precisa estar rodando e o MySQL ligado. No Postman, use **Body → raw → JSON** nas requisições POST/PUT.
 
-Nas atualizações (`PUT /api/{recurso}/{id}`), envie somente os campos que deseja alterar. Campos omitidos ou enviados como `null` permanecem inalterados. Para desativar aluno/cartão, envie `"ativo": false`. `GET /api/alunos` e `GET /api/alunos/{id}` retornam somente alunos ativos; use `GET /api/alunos/inativos` para consultar os inativos e `PATCH /api/alunos/{id}/ativar` para reativar um aluno.
+Nas atualizações (`PUT /api/{recurso}/{id}`), envie somente os campos que deseja alterar. Campos omitidos permanecem inalterados. Para desativar aluno/cartão, envie `"ativo": false`. `GET /api/alunos` e `GET /api/alunos/{id}` retornam somente alunos ativos; use `GET /api/alunos/inativos` para consultar os inativos e `PATCH /api/alunos/{id}/ativar` para reativar um aluno.
 
-Para enviar ou trocar a foto, use `POST /api/alunos/{id}/foto` como `multipart/form-data`, com o campo `foto` contendo um arquivo JPEG ou PNG de até 5 MB. A resposta inclui `fotoUrl`; o arquivo fica disponível em `/uploads/fotos/...`.
+Para enviar ou trocar a foto, use `POST /api/alunos/{id}/foto` como `multipart/form-data`, com o campo `foto` contendo um arquivo JPEG ou PNG de até 5 MB. A resposta inclui `fotoUrl`; o arquivo fica disponível em `/uploads/fotos/...`. Para remover a foto na edição, chame `DELETE /api/alunos/{id}/foto`; alternativamente, envie `"fotoUrl": null` no `PUT /api/alunos/{id}`. O endpoint DELETE retorna o aluno atualizado com `fotoUrl` vazio.
 
 Para excluir cadastros, use `DELETE /api/turmas/{id}`, `DELETE /api/alunos/{id}`, `DELETE /api/responsaveis/{id}` ou `DELETE /api/cartoes/{id}`. Em caso de sucesso, a API retorna `204 No Content`. A exclusão de responsável também remove seus cartões e vínculos com alunos. Em alunos, `DELETE /api/alunos/{id}` apenas desativa o cadastro e preserva todos os dados relacionados; ele pode ser reativado pelo endpoint indicado acima. Para apagar o aluno e seus cartões, vínculos, chamadas e eventos de acesso permanentemente, use `DELETE /api/alunos/{id}/permanente`. Essa exclusão apaga o histórico e não pode ser desfeita.
 
@@ -51,6 +51,8 @@ Exemplo: `PUT /api/turmas/1` com `{"turno":"MANHÃ"}` altera apenas o turno.
   "turmaId": 1
 }
 ```
+
+O cadastro também aceita os campos `serie`, `turma`, `responsavelNome`, `responsavelParentesco`, `responsavelTelefone`, `utilizaVan` e `motoristaVanId`. Foto e UID do cartão são opcionais; para cadastrar sem foto ou cartão, não envie `fotoUrl` nem crie um cartão em `/api/cartoes`.
 
 Filtros: `GET /api/alunos?nome=Lucas` ou `GET /api/alunos?turmaId=1`.
 
@@ -102,6 +104,23 @@ Cartão do responsável:
 ```
 
 O `uid` é o código que o leitor Mifare envia. No Postman, use qualquer string para simular.
+
+Para identificar o cartão sem criar chamada, use `GET /api/cartoes/identificar?uid=AABBCCDD`. Um cartão de aluno retorna:
+
+```json
+{
+  "confirmacaoNecessaria": false,
+  "alunos": [],
+  "chamada": null,
+  "aluno": {
+    "alunoId": 1,
+    "nome": "Lucas Silva",
+    "fotoUrl": "https://exemplo.com/fotos/lucas.jpg"
+  }
+}
+```
+
+Um cartão de responsável retorna `confirmacaoNecessaria: true` e a lista `alunos` para escolha. A consulta não altera a fila nem registra evento. Após a confirmação na interface, use `POST /api/chamadas/manual` com o `alunoId` para criar a chamada manual.
 
 ### 5. Leitura do cartão na portaria
 
@@ -194,9 +213,11 @@ Registra chamada na portaria, saída no portão e liberação manual.
 | POST | `/api/alunos` | Cadastrar aluno |
 | GET | `/api/alunos` | Listar / buscar |
 | PUT | `/api/alunos/{id}` | Atualizar aluno |
+| DELETE | `/api/alunos/{id}/foto` | Remover foto do aluno |
 | POST | `/api/responsaveis` | Cadastrar responsável |
 | POST | `/api/responsaveis/vinculos` | Ligar aluno ao responsável |
 | POST | `/api/cartoes` | Vincular UID RFID |
+| GET | `/api/cartoes/identificar?uid={uid}` | Identificar cartão sem criar chamada |
 | POST | `/api/leituras` | Receber UID e ponto do leitor; buscar foto para confirmação |
 | POST | `/api/leituras/confirmacao` | Confirmar filho e disparar chamada na TV |
 | GET | `/api/chamadas` | Fila ativa do pátio |
@@ -208,7 +229,7 @@ Registra chamada na portaria, saída no portão e liberação manual.
 
 | Situação | O que conferir |
 |----------|----------------|
-| Connection refused | A aplicação não está rodando na porta 8080 |
+| Connection refused | Confira se a aplicação está rodando em `http://localhost` (porta 80) e se essa porta não está sendo usada por outra instância |
 | Erro de banco / Communications link failure | MySQL parado ou senha diferente do `application.properties` |
 | 404 Cartão RFID não encontrado | UID diferente do cadastrado (o sistema grava em maiúsculas) |
 | 422 Cartão RFID inativo | `ativo` do cartão está `false` |
