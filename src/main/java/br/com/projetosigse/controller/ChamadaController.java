@@ -71,7 +71,7 @@ public class ChamadaController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
             summary = "Criar chamada manual",
-            description = "Libera manualmente um aluno usando alunoId ou matrícula.",
+            description = "Cria uma chamada manual usando alunoId ou matrícula, com nome de quem busca e palavra-chave de segurança do cadastro do aluno.",
             responses = {
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Chamada manual criada"),
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Identificação do aluno ausente ou inválida"),

@@ -23,6 +23,9 @@ public class Aluno extends Pessoa {
 
     private String responsavelTelefone;
 
+    @Column(length = 100)
+    private String keyword;
+
     private Boolean utilizaVan = false;
 
     private String motoristaVanId;
@@ -89,6 +92,14 @@ public class Aluno extends Pessoa {
 
     public void setResponsavelTelefone(String responsavelTelefone) {
         this.responsavelTelefone = responsavelTelefone;
+    }
+
+    public String getKeyword() {
+        return keyword;
+    }
+
+    public void setKeyword(String keyword) {
+        this.keyword = keyword;
     }
 
     public Boolean isUtilizaVan() {

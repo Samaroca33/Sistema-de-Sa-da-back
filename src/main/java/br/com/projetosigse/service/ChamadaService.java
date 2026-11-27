@@ -109,7 +109,8 @@ public class ChamadaService {
                 uid,
                 OrigemChamada.CARTAO_RESPONSAVEL,
                 TipoEvento.CHAMADA_PORTARIA,
-                PontoLeitura.PORTARIA
+                PontoLeitura.PORTARIA,
+                null
         );
     }
 
@@ -158,7 +159,19 @@ public class ChamadaService {
         if (!aluno.isAtivo()) {
             throw new RegraNegocioException("Aluno inativo.");
         }
-        return chamar(aluno, null, OrigemChamada.MANUAL, TipoEvento.LIBERACAO_MANUAL, PontoLeitura.PORTARIA);
+        String palavraCadastrada = aluno.getKeyword();
+        if (palavraCadastrada == null || palavraCadastrada.isBlank()
+                || !palavraCadastrada.trim().equalsIgnoreCase(request.palavraChave().trim())) {
+            throw new RegraNegocioException("Palavra-chave de segurança incorreta.");
+        }
+        return chamar(
+                aluno,
+                null,
+                OrigemChamada.MANUAL,
+                TipoEvento.LIBERACAO_MANUAL,
+                PontoLeitura.PORTARIA,
+                request.responsavelBusca().trim()
+        );
     }
 
     @Transactional(readOnly = true)
@@ -200,13 +213,24 @@ public class ChamadaService {
             TipoEvento tipoEvento,
             PontoLeitura ponto
     ) {
+        return chamar(aluno, uid, origem, tipoEvento, ponto, null);
+    }
+
+    private ChamadaResponse chamar(
+            Aluno aluno,
+            String uid,
+            OrigemChamada origem,
+            TipoEvento tipoEvento,
+            PontoLeitura ponto,
+            String responsavelBusca
+    ) {
         var existente = chamadaPatioRepository.findFirstByAlunoIdAndStatus(aluno.getId(), StatusChamada.AGUARDANDO);
         if (existente.isPresent()) {
-            registrarEvento(aluno, tipoEvento, ponto, uid);
+            registrarEvento(aluno, tipoEvento, ponto, uid, responsavelBusca);
             return ChamadaResponse.from(existente.get());
         }
         ChamadaPatio chamada = chamadaPatioRepository.save(novaChamada(aluno, uid, origem));
-        registrarEvento(aluno, tipoEvento, ponto, uid);
+        registrarEvento(aluno, tipoEvento, ponto, uid, responsavelBusca);
         patioNotificador.publicar(PatioEvento.inserir(chamada));
         return ChamadaResponse.from(chamada);
     }
@@ -231,11 +255,22 @@ public class ChamadaService {
     }
 
     private void registrarEvento(Aluno aluno, TipoEvento tipo, PontoLeitura ponto, String uid) {
+        registrarEvento(aluno, tipo, ponto, uid, null);
+    }
+
+    private void registrarEvento(
+            Aluno aluno,
+            TipoEvento tipo,
+            PontoLeitura ponto,
+            String uid,
+            String responsavelBusca
+    ) {
         EventoAcesso evento = new EventoAcesso();
         evento.setAluno(aluno);
         evento.setTipo(tipo);
         evento.setPonto(ponto);
         evento.setUid(uid);
+        evento.setResponsavelBusca(responsavelBusca);
         evento.setHorario(LocalDateTime.now());
         eventoAcessoRepository.save(evento);
     }

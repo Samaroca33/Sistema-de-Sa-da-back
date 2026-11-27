@@ -156,6 +156,7 @@ public class AlunoService {
         aluno.setResponsavelNome(request.getResponsavelNome());
         aluno.setResponsavelParentesco(request.getResponsavelParentesco());
         aluno.setResponsavelTelefone(request.getResponsavelTelefone());
+        aluno.setKeyword(request.getKeyword());
         aluno.setUtilizaVan(Boolean.TRUE.equals(request.getUtilizaVan()));
         aluno.setMotoristaVanId(request.getMotoristaVanId());
     }
@@ -204,6 +205,9 @@ public class AlunoService {
         }
         if (request.getResponsavelTelefone() != null) {
             aluno.setResponsavelTelefone(request.getResponsavelTelefone());
+        }
+        if (request.getKeyword() != null) {
+            aluno.setKeyword(request.getKeyword());
         }
         if (request.getUtilizaVan() != null) {
             aluno.setUtilizaVan(request.getUtilizaVan());

@@ -26,6 +26,9 @@ public class EventoAcesso {
 
     private String uid;
 
+    @Column(length = 150)
+    private String responsavelBusca;
+
     @Column(nullable = false)
     private LocalDateTime horario = LocalDateTime.now();
 
@@ -67,6 +70,14 @@ public class EventoAcesso {
 
     public void setUid(String uid) {
         this.uid = uid;
+    }
+
+    public String getResponsavelBusca() {
+        return responsavelBusca;
+    }
+
+    public void setResponsavelBusca(String responsavelBusca) {
+        this.responsavelBusca = responsavelBusca;
     }
 
     public LocalDateTime getHorario() {

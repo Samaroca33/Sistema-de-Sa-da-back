@@ -27,6 +27,7 @@ public class AlunoDtos {
         private String responsavelNome;
         private String responsavelParentesco;
         private String responsavelTelefone;
+        private String keyword;
         private Boolean utilizaVan;
         private String motoristaVanId;
 
@@ -165,6 +166,14 @@ public class AlunoDtos {
             this.responsavelTelefone = responsavelTelefone;
         }
 
+        public String getKeyword() {
+            return keyword;
+        }
+
+        public void setKeyword(String keyword) {
+            this.keyword = keyword;
+        }
+
         public Boolean getUtilizaVan() {
             return utilizaVan;
         }
@@ -196,6 +205,7 @@ public class AlunoDtos {
             String responsavelNome,
             String responsavelParentesco,
             String responsavelTelefone,
+            String keyword,
             boolean utilizaVan,
             String motoristaVanId
     ) {
@@ -214,6 +224,7 @@ public class AlunoDtos {
                     aluno.getResponsavelNome(),
                     aluno.getResponsavelParentesco(),
                     aluno.getResponsavelTelefone(),
+                    aluno.getKeyword(),
                     Boolean.TRUE.equals(aluno.isUtilizaVan()),
                     aluno.getMotoristaVanId()
             );

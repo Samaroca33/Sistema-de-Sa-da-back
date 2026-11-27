@@ -29,7 +29,7 @@ public class AlunoController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
             summary = "Cadastrar aluno",
-            description = "Cria um aluno com dados pessoais, turma, responsável e transporte opcionais. Foto e UID RFID não são necessários no cadastro.",
+            description = "Cria um aluno com dados pessoais, turma, responsável, palavra-chave de segurança e transporte opcionais. Foto e UID RFID não são necessários no cadastro.",
             responses = {
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Aluno cadastrado"),
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Dados ausentes ou inválidos"),

@@ -179,6 +179,38 @@ class ProjetoSigseApplicationTests {
     }
 
     @Test
+    void palavraChaveDoAlunoPodeSerCadastradaConsultadaEAtualizada() throws Exception {
+        String matricula = "K" + UUID.randomUUID().toString().substring(0, 8);
+        String resposta = mockMvc.perform(post("/api/alunos")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "nome": "Aluno com palavra-chave",
+                                  "matricula": "%s",
+                                  "keyword": "girassol"
+                                }
+                                """.formatted(matricula)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.keyword").value("girassol"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        Long alunoId = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(resposta).get("id").asLong();
+
+        mockMvc.perform(get("/api/alunos/{id}", alunoId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keyword").value("girassol"));
+
+        mockMvc.perform(put("/api/alunos/{id}", alunoId)
+                        .contentType("application/json")
+                        .content("{\"keyword\":\"lua azul\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keyword").value("lua azul"));
+    }
+
+    @Test
     void alunoAntigoComUtilizaVanNuloPodeSerCarregado() {
         var alunoCriado = alunoService.criar(new AlunoRequest(
                 "Aluno legado", null, null, null,
@@ -336,6 +368,9 @@ class ProjetoSigseApplicationTests {
                 "M" + UUID.randomUUID().toString().substring(0, 8),
                 "https://exemplo.com/aluno.jpg", true, null
         ));
+        var alunoEntidade = alunoRepository.findById(aluno.id()).orElseThrow();
+        alunoEntidade.setKeyword("girassol");
+        alunoRepository.save(alunoEntidade);
         String uid = UUID.randomUUID().toString().replace("-", "");
         cartaoService.criar(new CartaoRequest(uid, TipoCartao.ALUNO, true, aluno.id(), null));
 
@@ -353,10 +388,24 @@ class ProjetoSigseApplicationTests {
 
         mockMvc.perform(post("/api/chamadas/manual")
                         .contentType("application/json")
-                        .content("{\"alunoId\":" + aluno.id() + "}"))
+                        .content("""
+                                {"alunoId":%d,"responsavelBusca":"Maria Silva","palavraChave":"errada"}
+                                """.formatted(aluno.id())))
+                .andExpect(status().isUnprocessableEntity());
+
+        mockMvc.perform(post("/api/chamadas/manual")
+                        .contentType("application/json")
+                        .content("""
+                                {"alunoId":%d,"responsavelBusca":"Maria Silva","palavraChave":"GIRASSOL"}
+                                """.formatted(aluno.id())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.alunoId").value(aluno.id()))
                 .andExpect(jsonPath("$.origem").value("MANUAL"));
+
+        assertEquals(
+                "Maria Silva",
+                eventoAcessoRepository.findByAlunoIdOrderByHorarioDesc(aluno.id()).getFirst().getResponsavelBusca()
+        );
     }
 
     @Test

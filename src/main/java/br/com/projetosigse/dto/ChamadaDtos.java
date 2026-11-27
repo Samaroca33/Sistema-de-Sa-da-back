@@ -63,7 +63,9 @@ public class ChamadaDtos {
 
     public record LiberacaoManualRequest(
             Long alunoId,
-            String matricula
+            String matricula,
+            @NotBlank String responsavelBusca,
+            @NotBlank String palavraChave
     ) {
     }
 
