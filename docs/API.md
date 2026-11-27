@@ -14,7 +14,7 @@ Não há login ainda: qualquer cliente na rede local pode chamar a API.
 
 ## Ordem sugerida de teste
 
-Cadastre turma → aluno → (opcional) responsável e vínculo → cartão → leitura na portaria → fila → saída no portão.
+Cadastre turma → aluno (com pelo menos 1 cartão) → (opcional) responsáveis e vínculo → leitura na portaria → fila → saída no portão.
 
 ### 1. Criar turma
 
@@ -48,15 +48,26 @@ Exemplo: `PUT /api/turmas/1` com `{"turno":"MANHÃ"}` altera apenas o turno.
   "matricula": "2026001",
   "fotoUrl": null,
   "ativo": true,
-  "turmaId": 1
+  "turmaId": 1,
+  "cartaoUid": "AABBCCDD",
+  "cartaoUid2": "11223344"
 }
 ```
 
-O cadastro também aceita os campos `serie`, `turma`, `responsavelNome`, `responsavelParentesco`, `responsavelTelefone`, `utilizaVan` e `motoristaVanId`. Foto e UID do cartão são opcionais; para cadastrar sem foto ou cartão, não envie `fotoUrl` nem crie um cartão em `/api/cartoes`.
+**Cartões RFID do aluno:** o aluno pode ter **até 2 cartões**, e **apenas 1 é obrigatório**.
+
+- `cartaoUid` (obrigatório): cartão principal. Sem ele, a API responde `422`.
+- `cartaoUid2` (opcional): segundo cartão. Só pode ser enviado junto com `cartaoUid` e precisa ser diferente dele.
+- Os cartões são gravados na mesma transação do aluno: se um UID já existir, nada é salvo.
+- Depois do cadastro, use `/api/cartoes` para trocar, adicionar o 2º ou remover um cartão. Um 3º cartão é recusado (`422`) e o último cartão ativo do aluno não pode ser excluído nem desativado.
+
+**Responsáveis:** o cadastro aceita `responsavelNome`, `responsavelParentesco` e `responsavelTelefone`. O parentesco é texto livre e a categoria é **"Responsáveis"**, pois engloba vários parentescos (mãe, pai, avó, avô, tio(a), irmão(ã) maior, padrasto, madrasta, tutor(a) legal etc.). Uma criança pode não ter pais, então nada exige que o responsável seja pai ou mãe.
+
+O cadastro também aceita os campos `serie`, `turma`, `utilizaVan` e `motoristaVanId`. A foto é opcional; para cadastrar sem foto, não envie `fotoUrl`.
 
 Filtros: `GET /api/alunos?nome=Lucas` ou `GET /api/alunos?turmaId=1`.
 
-### 3. Responsável e vínculo (opcional)
+### 3. Responsáveis e vínculo (opcional)
 
 `POST /api/responsaveis`
 
@@ -64,9 +75,11 @@ Filtros: `GET /api/alunos?nome=Lucas` ou `GET /api/alunos?turmaId=1`.
 {
   "nome": "Maria Silva",
   "telefone": "11999999999",
-  "parentesco": "MAE"
+  "parentesco": "Avó"
 }
 ```
+
+`parentesco` é texto livre (Mãe, Pai, Avó, Avô, Tio(a), Tutor(a) legal...). Um aluno pode ter vários responsáveis vinculados, de qualquer parentesco.
 
 `POST /api/responsaveis/vinculos`
 
@@ -81,7 +94,7 @@ Filtros: `GET /api/alunos?nome=Lucas` ou `GET /api/alunos?turmaId=1`.
 
 `POST /api/cartoes`
 
-Cartão do aluno:
+Cartão do aluno (máximo de **2 por aluno**; o 1º já é criado junto com o aluno via `cartaoUid`):
 
 ```json
 {

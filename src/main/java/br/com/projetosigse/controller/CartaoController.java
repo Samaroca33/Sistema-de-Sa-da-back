@@ -49,11 +49,11 @@ public class CartaoController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
             summary = "Cadastrar cartão RFID",
-            description = "Cadastra cartão de aluno ou responsável. UID e tipo são obrigatórios.",
+            description = "Cadastra cartão de aluno ou responsável. UID e tipo são obrigatórios. Cada aluno pode ter no máximo 2 cartões.",
             responses = {
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Cartão cadastrado"),
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Dados ausentes ou inválidos"),
-                    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Regra de negócio violada, como UID duplicado")
+                    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Regra de negócio violada, como UID duplicado ou aluno que já tem 2 cartões")
             }
     )
     public CartaoResponse criar(@Valid @RequestBody CartaoRequest request) {
@@ -102,7 +102,7 @@ public class CartaoController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(
             summary = "Excluir cartão RFID",
-            description = "Remove permanentemente o cartão RFID.",
+            description = "Remove permanentemente o cartão RFID. Não é possível remover o último cartão ativo de um aluno.",
             responses = {
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Cartão excluído"),
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Cartão não encontrado")

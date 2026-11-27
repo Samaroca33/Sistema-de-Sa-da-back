@@ -29,15 +29,15 @@ public class AlunoController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
             summary = "Cadastrar aluno",
-            description = "Cria um aluno com dados pessoais, turma, responsável, palavra-chave de segurança e transporte opcionais. Foto e UID RFID não são necessários no cadastro.",
+            description = "Cria um aluno com dados pessoais, turma, responsável (qualquer parentesco: mãe, pai, avó, tio, tutor etc.), palavra-chave de segurança e transporte opcionais. O cartão RFID principal (cartaoUid) é obrigatório; o segundo cartão (cartaoUid2) é opcional e o aluno pode ter no máximo 2. A foto é opcional.",
             responses = {
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Aluno cadastrado"),
                     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Dados ausentes ou inválidos"),
-                    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Regra de negócio violada")
+                    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "422", description = "Regra de negócio violada, como cartão principal ausente ou UID duplicado")
             }
     )
     public AlunoResponse criar(@Valid @RequestBody AlunoRequest request) {
-        return alunoService.criar(request);
+        return alunoService.criarComCartaoObrigatorio(request);
     }
 
     @GetMapping

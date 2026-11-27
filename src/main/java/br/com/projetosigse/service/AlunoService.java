@@ -6,6 +6,8 @@ import br.com.projetosigse.dto.ChamadaDtos.PatioEvento;
 import br.com.projetosigse.exception.RecursoNaoEncontradoException;
 import br.com.projetosigse.exception.RegraNegocioException;
 import br.com.projetosigse.model.Aluno;
+import br.com.projetosigse.model.CartaoRfid;
+import br.com.projetosigse.model.TipoCartao;
 import br.com.projetosigse.model.StatusChamada;
 import br.com.projetosigse.repository.AlunoResponsavelRepository;
 import br.com.projetosigse.repository.AlunoRepository;
@@ -52,11 +54,65 @@ public class AlunoService {
         this.fotoStorageService = fotoStorageService;
     }
 
+    /**
+     * Cadastro feito pela API: exige pelo menos 1 cartão RFID ({@code cartaoUid}).
+     * O segundo cartão ({@code cartaoUid2}) é opcional.
+     */
+    @Transactional
+    public AlunoResponse criarComCartaoObrigatorio(AlunoRequest request) {
+        if (request.getCartaoUid() == null || request.getCartaoUid().isBlank()) {
+            throw new RegraNegocioException(
+                    "O aluno precisa de pelo menos 1 cartão RFID (cartaoUid). O segundo cartão (cartaoUid2) é opcional.");
+        }
+        return criar(request);
+    }
+
+    /**
+     * Cria o aluno e, se informados, seus cartões RFID na mesma transação
+     * (se algum UID for inválido ou duplicado, nada é gravado).
+     */
     @Transactional
     public AlunoResponse criar(AlunoRequest request) {
         Aluno aluno = new Aluno();
         aplicar(aluno, request);
-        return AlunoResponse.from(alunoRepository.save(aluno));
+        List<String> uids = uidsDosCartoes(request);
+        validarUidsNovos(uids);
+        Aluno salvo = alunoRepository.save(aluno);
+        for (String uid : uids) {
+            CartaoRfid cartao = new CartaoRfid();
+            cartao.setUid(uid);
+            cartao.setTipo(TipoCartao.ALUNO);
+            cartao.setAtivo(true);
+            cartao.setAluno(salvo);
+            cartaoRfidRepository.save(cartao);
+        }
+        return AlunoResponse.from(salvo);
+    }
+
+    private List<String> uidsDosCartoes(AlunoRequest request) {
+        String uid1 = request.getCartaoUid() == null ? "" : request.getCartaoUid().trim();
+        String uid2 = request.getCartaoUid2() == null ? "" : request.getCartaoUid2().trim();
+        if (uid1.isEmpty() && !uid2.isEmpty()) {
+            throw new RegraNegocioException("Informe o cartão principal (cartaoUid) antes do segundo cartão (cartaoUid2).");
+        }
+        if (uid1.isEmpty()) {
+            return List.of();
+        }
+        if (uid2.isEmpty()) {
+            return List.of(uid1.toUpperCase());
+        }
+        if (uid1.equalsIgnoreCase(uid2)) {
+            throw new RegraNegocioException("Os dois cartões do aluno precisam ter UIDs diferentes.");
+        }
+        return List.of(uid1.toUpperCase(), uid2.toUpperCase());
+    }
+
+    private void validarUidsNovos(List<String> uids) {
+        for (String uid : uids) {
+            cartaoRfidRepository.findByUidIgnoreCase(uid).ifPresent(c -> {
+                throw new RegraNegocioException("UID já cadastrado: " + uid);
+            });
+        }
     }
 
     @Transactional(readOnly = true)

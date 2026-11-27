@@ -18,7 +18,7 @@ O objetivo é organizar a saída do **1º ao 5º ano** de forma silenciosa. O re
               [ Painel digital no pátio ]
 ```
 
-1. A secretaria cadastra turma, aluno, responsável e o UID do cartão RFID.
+1. A secretaria cadastra turma, aluno, responsável e o UID do cartão RFID. O aluno pode ter **até 2 cartões** (apenas o 1º é obrigatório). O responsável pode ter qualquer parentesco (mãe, pai, avó, tio, tutor…), já que a criança pode não ter pais.
 2. Na portaria, o leitor envia somente UID e ponto para `POST /api/leituras`.
 3. Para cartão de responsável, o servidor retorna os filhos vinculados e suas fotos; a tela de atendimento pede que o responsável confirme a criança.
 4. Após a confirmação, o cliente envia UID e `alunoId` para `POST /api/leituras/confirmacao`; só então o servidor coloca o aluno na fila e publica `INSERIR`.

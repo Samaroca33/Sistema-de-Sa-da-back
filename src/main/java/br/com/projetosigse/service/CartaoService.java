@@ -15,6 +15,9 @@ import java.util.List;
 @Service
 public class CartaoService {
 
+    /** Quantidade máxima de cartões RFID que um aluno pode ter (somente 1 é obrigatório). */
+    public static final int MAX_CARTOES_POR_ALUNO = 2;
+
     private final CartaoRfidRepository cartaoRfidRepository;
     private final AlunoService alunoService;
     private final ResponsavelService responsavelService;
@@ -36,6 +39,9 @@ public class CartaoService {
         });
         CartaoRfid cartao = new CartaoRfid();
         aplicar(cartao, request);
+        if (cartao.getTipo() == TipoCartao.ALUNO) {
+            validarLimiteDeCartoes(cartao.getAluno().getId(), null);
+        }
         return CartaoResponse.from(cartaoRfidRepository.save(cartao));
     }
 
@@ -52,18 +58,67 @@ public class CartaoService {
     @Transactional
     public CartaoResponse atualizar(Long id, CartaoRequest request) {
         CartaoRfid cartao = obter(id);
+        // Estado ANTES da alteração: serve para saber se o aluno de origem perde um cartão.
+        Long alunoOriginalId = cartao.getAluno() != null ? cartao.getAluno().getId() : null;
+        boolean estavaAtivoComoAluno = alunoOriginalId != null && cartao.isAtivo();
+
         aplicarAtualizacao(cartao, request);
+
+        boolean continuaAtivoNoMesmoAluno = cartao.isAtivo()
+                && cartao.getTipo() == TipoCartao.ALUNO
+                && cartao.getAluno() != null
+                && alunoOriginalId != null
+                && alunoOriginalId.equals(cartao.getAluno().getId());
+
+        // Cartão passou a pertencer a outro aluno: respeita o limite do aluno de destino.
+        if (cartao.getTipo() == TipoCartao.ALUNO && cartao.getAluno() != null
+                && !cartao.getAluno().getId().equals(alunoOriginalId)) {
+            validarLimiteDeCartoes(cartao.getAluno().getId(), cartao.getId());
+        }
+        // O aluno de origem não pode ficar sem nenhum cartão ativo.
+        if (estavaAtivoComoAluno && !continuaAtivoNoMesmoAluno) {
+            garantirQueRestaOutroCartaoAtivo(alunoOriginalId, cartao.getId());
+        }
         return CartaoResponse.from(cartaoRfidRepository.save(cartao));
     }
 
     @Transactional
     public void excluir(Long id) {
-        cartaoRfidRepository.delete(obter(id));
+        CartaoRfid cartao = obter(id);
+        if (cartao.getTipo() == TipoCartao.ALUNO && cartao.getAluno() != null && cartao.isAtivo()) {
+            garantirQueRestaOutroCartaoAtivo(cartao.getAluno().getId(), cartao.getId());
+        }
+        cartaoRfidRepository.delete(cartao);
     }
 
     public CartaoRfid obterPorUid(String uid) {
         return cartaoRfidRepository.findByUidIgnoreCase(uid.trim())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cartão RFID não encontrado: " + uid));
+    }
+
+    /** Um aluno pode ter no máximo {@value #MAX_CARTOES_POR_ALUNO} cartões RFID. */
+    private void validarLimiteDeCartoes(Long alunoId, Long cartaoIgnorado) {
+        // Ignora o próprio cartão (já pode estar "movido" na sessão JPA ao validar uma atualização).
+        long existentes = cartaoRfidRepository.findByAlunoId(alunoId).stream()
+                .filter(c -> cartaoIgnorado == null || !c.getId().equals(cartaoIgnorado))
+                .count();
+        if (existentes >= MAX_CARTOES_POR_ALUNO) {
+            throw new RegraNegocioException(
+                    "O aluno já possui " + MAX_CARTOES_POR_ALUNO
+                            + " cartões RFID. Remova um deles para cadastrar outro.");
+        }
+    }
+
+    /** Pelo menos 1 cartão ativo é obrigatório: impede remover/desativar o último. */
+    private void garantirQueRestaOutroCartaoAtivo(Long alunoId, Long cartaoQueSai) {
+        long outrosAtivos = cartaoRfidRepository.findByAlunoId(alunoId).stream()
+                .filter(c -> c.isAtivo() && !c.getId().equals(cartaoQueSai))
+                .count();
+        if (outrosAtivos == 0) {
+            throw new RegraNegocioException(
+                    "O aluno precisa de pelo menos 1 cartão RFID ativo. "
+                            + "Cadastre outro cartão antes de remover ou desativar este.");
+        }
     }
 
     private CartaoRfid obter(Long id) {

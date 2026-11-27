@@ -30,6 +30,10 @@ public class AlunoDtos {
         private String keyword;
         private Boolean utilizaVan;
         private String motoristaVanId;
+        /** UID do cartão RFID principal. Obrigatório ao cadastrar aluno via API (POST /api/alunos). */
+        private String cartaoUid;
+        /** UID do segundo cartão RFID. Opcional: o aluno pode ter no máximo 2 cartões. */
+        private String cartaoUid2;
 
         @JsonCreator
         public AlunoRequest() {
@@ -188,6 +192,22 @@ public class AlunoDtos {
 
         public void setMotoristaVanId(String motoristaVanId) {
             this.motoristaVanId = motoristaVanId;
+        }
+
+        public String getCartaoUid() {
+            return cartaoUid;
+        }
+
+        public void setCartaoUid(String cartaoUid) {
+            this.cartaoUid = cartaoUid;
+        }
+
+        public String getCartaoUid2() {
+            return cartaoUid2;
+        }
+
+        public void setCartaoUid2(String cartaoUid2) {
+            this.cartaoUid2 = cartaoUid2;
         }
     }
 

@@ -8,6 +8,7 @@ import br.com.projetosigse.dto.ChamadaDtos.LeituraRequest;
 import br.com.projetosigse.dto.ResponsavelDtos.ResponsavelRequest;
 import br.com.projetosigse.dto.TurmaDtos.TurmaRequest;
 import br.com.projetosigse.exception.RecursoNaoEncontradoException;
+import br.com.projetosigse.exception.RegraNegocioException;
 import br.com.projetosigse.model.TipoCartao;
 import br.com.projetosigse.repository.AlunoResponsavelRepository;
 import br.com.projetosigse.repository.AlunoRepository;
@@ -135,9 +136,11 @@ class ProjetoSigseApplicationTests {
     }
 
     @Test
-    void criarAlunoPersisteDadosDoFormularioSemFotoOuCartao() throws Exception {
+    void criarAlunoPersisteDadosDoFormularioComDoisCartoesSemFoto() throws Exception {
         String matricula = "N" + UUID.randomUUID().toString().substring(0, 8);
         String cpf = UUID.randomUUID().toString().replace("-", "").substring(0, 11);
+        String uid1 = UUID.randomUUID().toString().replace("-", "");
+        String uid2 = UUID.randomUUID().toString().replace("-", "");
         String resposta = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/alunos")
                         .contentType("application/json")
@@ -151,18 +154,20 @@ class ProjetoSigseApplicationTests {
                                   "serie": 5,
                                   "turma": "B",
                                   "responsavelNome": "Maria Silva",
-                                  "responsavelParentesco": "Mãe",
+                                  "responsavelParentesco": "Avó",
                                   "responsavelTelefone": "11999999999",
                                   "utilizaVan": true,
-                                  "motoristaVanId": "VAN001"
+                                  "motoristaVanId": "VAN001",
+                                  "cartaoUid": "%s",
+                                  "cartaoUid2": "%s"
                                 }
-                                """.formatted(cpf, matricula)))
+                                """.formatted(cpf, matricula, uid1, uid2)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.fotoUrl").doesNotExist())
                 .andExpect(jsonPath("$.serie").value(5))
                 .andExpect(jsonPath("$.turma").value("B"))
                 .andExpect(jsonPath("$.responsavelNome").value("Maria Silva"))
-                .andExpect(jsonPath("$.responsavelParentesco").value("Mãe"))
+                .andExpect(jsonPath("$.responsavelParentesco").value("Avó"))
                 .andExpect(jsonPath("$.responsavelTelefone").value("11999999999"))
                 .andExpect(jsonPath("$.utilizaVan").value(true))
                 .andExpect(jsonPath("$.motoristaVanId").value("VAN001"))
@@ -175,7 +180,76 @@ class ProjetoSigseApplicationTests {
         var aluno = alunoService.buscar(alunoId);
 
         assertNull(aluno.fotoUrl());
-        assertTrue(cartaoService.listar().stream().noneMatch(cartao -> alunoId.equals(cartao.alunoId())));
+        assertEquals(2, cartaoService.listar().stream().filter(cartao -> alunoId.equals(cartao.alunoId())).count());
+    }
+
+    @Test
+    void criarAlunoSemCartaoPrincipalRetorna422() throws Exception {
+        String matricula = "X" + UUID.randomUUID().toString().substring(0, 8);
+        mockMvc.perform(post("/api/alunos")
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "nome": "Aluno sem cartao",
+                                  "matricula": "%s"
+                                }
+                                """.formatted(matricula)))
+                .andExpect(status().isUnprocessableEntity());
+        assertTrue(alunoRepository.findByMatricula(matricula).isEmpty());
+    }
+
+    @Test
+    void alunoComUmCartaoPodeNaoTerSegundoEUidDuplicadoNaoGravaNada() throws Exception {
+        String uid = UUID.randomUUID().toString().replace("-", "");
+        String matricula1 = "U" + UUID.randomUUID().toString().substring(0, 8);
+        mockMvc.perform(post("/api/alunos")
+                        .contentType("application/json")
+                        .content("""
+                                {"nome": "Aluno 1 cartao", "matricula": "%s", "cartaoUid": "%s"}
+                                """.formatted(matricula1, uid)))
+                .andExpect(status().isCreated());
+
+        // Mesmo UID em outro aluno: 422 e o aluno novo não pode ser gravado.
+        String matricula2 = "U" + UUID.randomUUID().toString().substring(0, 8);
+        mockMvc.perform(post("/api/alunos")
+                        .contentType("application/json")
+                        .content("""
+                                {"nome": "Aluno duplicado", "matricula": "%s", "cartaoUid": "%s"}
+                                """.formatted(matricula2, uid)))
+                .andExpect(status().isUnprocessableEntity());
+        assertTrue(alunoRepository.findByMatricula(matricula2).isEmpty());
+    }
+
+    @Test
+    void alunoNaoPodeTerMaisDeDoisCartoes() {
+        var aluno = alunoService.criar(new AlunoRequest(
+                "Aluno limite", null, null, null,
+                "L" + UUID.randomUUID().toString().substring(0, 8), null, true, null
+        ));
+        cartaoService.criar(new CartaoRequest(UUID.randomUUID().toString(), TipoCartao.ALUNO, true, aluno.id(), null));
+        cartaoService.criar(new CartaoRequest(UUID.randomUUID().toString(), TipoCartao.ALUNO, true, aluno.id(), null));
+
+        assertThrows(RegraNegocioException.class, () -> cartaoService.criar(
+                new CartaoRequest(UUID.randomUUID().toString(), TipoCartao.ALUNO, true, aluno.id(), null)));
+    }
+
+    @Test
+    void alunoNaoPodeFicarSemNenhumCartaoAtivo() {
+        var aluno = alunoService.criar(new AlunoRequest(
+                "Aluno minimo", null, null, null,
+                "M" + UUID.randomUUID().toString().substring(0, 8), null, true, null
+        ));
+        var principal = cartaoService.criar(new CartaoRequest(UUID.randomUUID().toString(), TipoCartao.ALUNO, true, aluno.id(), null));
+        var segundo = cartaoService.criar(new CartaoRequest(UUID.randomUUID().toString(), TipoCartao.ALUNO, true, aluno.id(), null));
+
+        // Com 2 cartões, é permitido remover um...
+        cartaoService.excluir(segundo.id());
+
+        // ...mas o último cartão ativo não pode ser excluído nem desativado.
+        assertThrows(RegraNegocioException.class, () -> cartaoService.excluir(principal.id()));
+        assertThrows(RegraNegocioException.class, () -> cartaoService.atualizar(
+                principal.id(), new CartaoRequest(null, null, false, null, null)));
+        assertTrue(cartaoService.buscar(principal.id()).ativo());
     }
 
     @Test
@@ -187,9 +261,10 @@ class ProjetoSigseApplicationTests {
                                 {
                                   "nome": "Aluno com palavra-chave",
                                   "matricula": "%s",
-                                  "keyword": "girassol"
+                                  "keyword": "girassol",
+                                  "cartaoUid": "%s"
                                 }
-                                """.formatted(matricula)))
+                                """.formatted(matricula, UUID.randomUUID().toString().replace("-", ""))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.keyword").value("girassol"))
                 .andReturn()
@@ -322,6 +397,8 @@ class ProjetoSigseApplicationTests {
         ));
         String uid = UUID.randomUUID().toString().replace("-", "");
         var criado = cartaoService.criar(new CartaoRequest(uid, TipoCartao.ALUNO, true, aluno.id(), null));
+        // Segundo cartão: o aluno não pode ficar sem nenhum cartão ativo ao desativar o primeiro.
+        cartaoService.criar(new CartaoRequest(UUID.randomUUID().toString(), TipoCartao.ALUNO, true, aluno.id(), null));
 
         var atualizado = cartaoService.atualizar(criado.id(), new CartaoRequest(
                 null, null, false, null, null
@@ -482,6 +559,10 @@ class ProjetoSigseApplicationTests {
                 "Aluno para cartao", null, null, null, matricula, null, true, null
         ));
         var cartao = cartaoService.criar(new CartaoRequest(
+                UUID.randomUUID().toString(), TipoCartao.ALUNO, true, aluno.id(), null
+        ));
+        // Segundo cartão: o último cartão ativo do aluno não pode ser excluído.
+        cartaoService.criar(new CartaoRequest(
                 UUID.randomUUID().toString(), TipoCartao.ALUNO, true, aluno.id(), null
         ));
         var turma = turmaService.criar(new TurmaRequest("Turma para excluir", 4, "MANHA", 2026));
