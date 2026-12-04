@@ -2,13 +2,13 @@
 
 Base URL: `http://localhost` (porta 80, compatível com o proxy padrão do frontend em `proxy.conf.json`). Se mudar a porta via `SERVER_PORT`, atualize também o destino do proxy.
 
-A aplicação precisa estar rodando e o MySQL ligado. No Postman, use **Body → raw → JSON** nas requisições POST/PUT.
+A aplicação precisa estar rodando e o MySQL ligado. No Postman, use **Body → raw → JSON** nas requisições POST/PUT. O sistema não cria mais turmas, alunos, responsáveis ou usuários de demonstração ao iniciar; cadastre seus próprios dados pela API.
 
 Nas atualizações (`PUT /api/{recurso}/{id}`), envie somente os campos que deseja alterar. Campos omitidos permanecem inalterados. Para desativar aluno/cartão, envie `"ativo": false`. `GET /api/alunos` e `GET /api/alunos/{id}` retornam somente alunos ativos; use `GET /api/alunos/inativos` para consultar os inativos e `PATCH /api/alunos/{id}/ativar` para reativar um aluno.
 
 Para enviar ou trocar a foto, use `POST /api/alunos/{id}/foto` como `multipart/form-data`, com o campo `foto` contendo um arquivo JPEG ou PNG de até 5 MB. A resposta inclui `fotoUrl`; o arquivo fica disponível em `/uploads/fotos/...`. Para remover a foto na edição, chame `DELETE /api/alunos/{id}/foto`; alternativamente, envie `"fotoUrl": null` no `PUT /api/alunos/{id}`. O endpoint DELETE retorna o aluno atualizado com `fotoUrl` vazio.
 
-Para excluir cadastros, use `DELETE /api/turmas/{id}`, `DELETE /api/alunos/{id}`, `DELETE /api/responsaveis/{id}` ou `DELETE /api/cartoes/{id}`. Em caso de sucesso, a API retorna `204 No Content`. A exclusão de responsável também remove seus cartões e vínculos com alunos. Em alunos, `DELETE /api/alunos/{id}` apenas desativa o cadastro e preserva todos os dados relacionados; ele pode ser reativado pelo endpoint indicado acima. Para apagar o aluno e seus cartões, vínculos, chamadas e eventos de acesso permanentemente, use `DELETE /api/alunos/{id}/permanente`. Essa exclusão apaga o histórico e não pode ser desfeita.
+Para excluir cadastros, use `DELETE /api/turmas/{id}`, `DELETE /api/alunos/{id}`, `DELETE /api/responsaveis/{id}` ou `DELETE /api/cartoes/{id}`. Em caso de sucesso, a API retorna `204 No Content`; uma turma vinculada a alunos não pode ser excluída (`422`). A exclusão de responsável também remove seus cartões e vínculos com alunos. Em alunos, `DELETE /api/alunos/{id}` apenas desativa o cadastro e preserva todos os dados relacionados; ele pode ser reativado pelo endpoint indicado acima. Para apagar o aluno e seus cartões, vínculos, chamadas e eventos de acesso permanentemente, use `DELETE /api/alunos/{id}/permanente`. Essa exclusão apaga o histórico e não pode ser desfeita.
 
 Não há login ainda: qualquer cliente na rede local pode chamar a API.
 
@@ -53,6 +53,8 @@ Exemplo: `PUT /api/turmas/1` com `{"turno":"MANHÃ"}` altera apenas o turno.
   "cartaoUid2": "11223344"
 }
 ```
+
+`turmaId` deve ser o identificador de uma turma cadastrada. O aluno fica vinculado a ela, e a resposta inclui `turmaId` e `anoLetivo`; `turma` e `serie` também são preenchidos com os dados dessa turma. Sem `turmaId`, os campos `turma` e `serie` podem ser informados como texto, mas não haverá ano letivo associado.
 
 **Cartões RFID do aluno:** o aluno pode ter **até 2 cartões**, e **apenas 1 é obrigatório**.
 

@@ -21,5 +21,6 @@ public interface AlunoRepository extends JpaRepository<Aluno, Long> {
     List<Aluno> findByAtivoFalse();
 
     List<Aluno> findByNomeContainingIgnoreCase(String nome);
-}
 
+    boolean existsByTurmaCadastro_Id(Long turmaId);
+}

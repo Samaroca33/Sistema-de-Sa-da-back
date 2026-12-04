@@ -5,6 +5,7 @@ import br.com.projetosigse.dto.TurmaDtos.TurmaResponse;
 import br.com.projetosigse.exception.RecursoNaoEncontradoException;
 import br.com.projetosigse.exception.RegraNegocioException;
 import br.com.projetosigse.model.Turma;
+import br.com.projetosigse.repository.AlunoRepository;
 import br.com.projetosigse.repository.TurmaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,9 +16,11 @@ import java.util.List;
 public class TurmaService {
 
     private final TurmaRepository turmaRepository;
+    private final AlunoRepository alunoRepository;
 
-    public TurmaService(TurmaRepository turmaRepository) {
+    public TurmaService(TurmaRepository turmaRepository, AlunoRepository alunoRepository) {
         this.turmaRepository = turmaRepository;
+        this.alunoRepository = alunoRepository;
     }
 
     @Transactional
@@ -46,7 +49,11 @@ public class TurmaService {
 
     @Transactional
     public void excluir(Long id) {
-        turmaRepository.delete(obter(id));
+        Turma turma = obter(id);
+        if (alunoRepository.existsByTurmaCadastro_Id(id)) {
+            throw new RegraNegocioException("Não é possível excluir uma turma que possui alunos vinculados.");
+        }
+        turmaRepository.delete(turma);
     }
 
     public Turma obter(Long id) {

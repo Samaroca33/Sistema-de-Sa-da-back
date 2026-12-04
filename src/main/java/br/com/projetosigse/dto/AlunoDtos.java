@@ -21,6 +21,7 @@ public class AlunoDtos {
         private String fotoUrl;
         private Boolean ativo;
         private Long turmaId;
+        private boolean turmaIdInformada;
         private boolean fotoUrlInformada;
         private Integer serie;
         private String turma;
@@ -58,6 +59,7 @@ public class AlunoDtos {
             this.fotoUrlInformada = fotoUrl != null;
             this.ativo = ativo;
             this.turmaId = turmaId;
+            this.turmaIdInformada = turmaId != null;
         }
 
         public boolean fotoUrlInformada() {
@@ -128,6 +130,11 @@ public class AlunoDtos {
 
         public void setTurmaId(Long turmaId) {
             this.turmaId = turmaId;
+            this.turmaIdInformada = true;
+        }
+
+        public boolean turmaIdInformada() {
+            return turmaIdInformada;
         }
 
         public Integer getSerie() {
@@ -222,6 +229,8 @@ public class AlunoDtos {
             boolean ativo,
             Integer serie,
             String turma,
+            Long turmaId,
+            Integer anoLetivo,
             String responsavelNome,
             String responsavelParentesco,
             String responsavelTelefone,
@@ -230,6 +239,7 @@ public class AlunoDtos {
             String motoristaVanId
     ) {
         public static AlunoResponse from(Aluno aluno) {
+            var turmaCadastro = aluno.getTurmaCadastro();
             return new AlunoResponse(
                     aluno.getId(),
                     aluno.getNome(),
@@ -239,8 +249,10 @@ public class AlunoDtos {
                     aluno.getMatricula(),
                     aluno.getFotoUrl(),
                     aluno.isAtivo(),
-                    aluno.getSerie(),
-                    aluno.getTurma(),
+                    turmaCadastro == null ? aluno.getSerie() : turmaCadastro.getSerie(),
+                    turmaCadastro == null ? aluno.getTurma() : turmaCadastro.getNome(),
+                    turmaCadastro == null ? null : turmaCadastro.getId(),
+                    turmaCadastro == null ? null : turmaCadastro.getAnoLetivo(),
                     aluno.getResponsavelNome(),
                     aluno.getResponsavelParentesco(),
                     aluno.getResponsavelTelefone(),

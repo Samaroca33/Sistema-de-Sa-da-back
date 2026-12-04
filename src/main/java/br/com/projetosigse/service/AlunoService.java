@@ -9,6 +9,7 @@ import br.com.projetosigse.model.Aluno;
 import br.com.projetosigse.model.CartaoRfid;
 import br.com.projetosigse.model.TipoCartao;
 import br.com.projetosigse.model.StatusChamada;
+import br.com.projetosigse.model.Turma;
 import br.com.projetosigse.repository.AlunoResponsavelRepository;
 import br.com.projetosigse.repository.AlunoRepository;
 import br.com.projetosigse.repository.CartaoRfidRepository;
@@ -207,8 +208,12 @@ public class AlunoService {
         aluno.setDataNascimento(request.getDataNascimento());
         aluno.setFotoUrl(request.getFotoUrl());
         aluno.setAtivo(request.getAtivo() == null || request.getAtivo());
-        aluno.setSerie(request.getSerie());
-        aluno.setTurma(request.getTurma());
+        if (request.getTurmaId() != null) {
+            aplicarTurma(aluno, request.getTurmaId());
+        } else {
+            aluno.setSerie(request.getSerie());
+            aluno.setTurma(request.getTurma());
+        }
         aluno.setResponsavelNome(request.getResponsavelNome());
         aluno.setResponsavelParentesco(request.getResponsavelParentesco());
         aluno.setResponsavelTelefone(request.getResponsavelTelefone());
@@ -247,11 +252,22 @@ public class AlunoService {
         if (request.getAtivo() != null) {
             aluno.setAtivo(request.getAtivo());
         }
-        if (request.getSerie() != null) {
-            aluno.setSerie(request.getSerie());
-        }
-        if (request.getTurma() != null) {
-            aluno.setTurma(request.getTurma());
+        if (request.turmaIdInformada()) {
+            if (request.getTurmaId() == null) {
+                aluno.setTurmaCadastro(null);
+                aluno.setSerie(request.getSerie());
+                aluno.setTurma(request.getTurma());
+            } else {
+                aplicarTurma(aluno, request.getTurmaId());
+            }
+        } else if (request.getSerie() != null || request.getTurma() != null) {
+            aluno.setTurmaCadastro(null);
+            if (request.getSerie() != null) {
+                aluno.setSerie(request.getSerie());
+            }
+            if (request.getTurma() != null) {
+                aluno.setTurma(request.getTurma());
+            }
         }
         if (request.getResponsavelNome() != null) {
             aluno.setResponsavelNome(request.getResponsavelNome());
@@ -274,5 +290,12 @@ public class AlunoService {
         if (request.getMotoristaVanId() != null) {
             aluno.setMotoristaVanId(request.getMotoristaVanId());
         }
+    }
+
+    private void aplicarTurma(Aluno aluno, Long turmaId) {
+        Turma turma = turmaService.obter(turmaId);
+        aluno.setTurmaCadastro(turma);
+        aluno.setTurma(turma.getNome());
+        aluno.setSerie(turma.getSerie());
     }
 }

@@ -390,6 +390,35 @@ class ProjetoSigseApplicationTests {
     }
 
     @Test
+    void alunoPersisteTurmaEAnoLetivoAssociados() {
+        var turma = turmaService.criar(new TurmaRequest("Turma persistida", 4, "MANHA", 2027));
+        var request = new AlunoRequest(
+                "Aluno da turma", null, null, null,
+                "T" + UUID.randomUUID().toString().substring(0, 8), null, true, turma.id()
+        );
+
+        var criado = alunoService.criar(request);
+        var persistido = alunoRepository.findById(criado.id()).orElseThrow();
+
+        assertEquals(turma.id(), criado.turmaId());
+        assertEquals(2027, criado.anoLetivo());
+        assertEquals(turma.id(), persistido.getTurmaCadastro().getId());
+        assertEquals("Turma persistida", persistido.getTurma());
+        assertEquals(4, persistido.getSerie());
+        assertThrows(RegraNegocioException.class, () -> turmaService.excluir(turma.id()));
+
+        var novaTurma = turmaService.criar(new TurmaRequest("Turma atualizada", 5, "TARDE", 2028));
+        var atualizacao = new AlunoRequest();
+        atualizacao.setTurmaId(novaTurma.id());
+        var atualizado = alunoService.atualizar(criado.id(), atualizacao);
+
+        assertEquals(novaTurma.id(), atualizado.turmaId());
+        assertEquals(2028, atualizado.anoLetivo());
+        assertEquals("Turma atualizada", atualizado.turma());
+        assertEquals(5, atualizado.serie());
+    }
+
+    @Test
     void atualizarCartaoAlteraSomenteCamposEnviados() {
         var aluno = alunoService.criar(new AlunoRequest(
                 "Aluno", null, null, null,

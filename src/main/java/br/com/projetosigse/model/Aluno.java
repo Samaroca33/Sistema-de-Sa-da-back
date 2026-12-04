@@ -17,6 +17,10 @@ public class Aluno extends Pessoa {
 
     private String turma;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "turma_id")
+    private Turma turmaCadastro;
+
     private String responsavelNome;
 
     private String responsavelParentesco;
@@ -68,6 +72,14 @@ public class Aluno extends Pessoa {
 
     public void setTurma(String turma) {
         this.turma = turma;
+    }
+
+    public Turma getTurmaCadastro() {
+        return turmaCadastro;
+    }
+
+    public void setTurmaCadastro(Turma turmaCadastro) {
+        this.turmaCadastro = turmaCadastro;
     }
 
     public String getResponsavelNome() {
