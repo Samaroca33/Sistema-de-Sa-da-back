@@ -4,6 +4,10 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+# Local JVM crash reports and uploaded photos
+hs_err_pid*.log
+/uploads/fotos/
+
 ### STS ###
 .apt_generated
 .classpath
